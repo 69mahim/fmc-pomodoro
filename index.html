@@ -16,7 +16,6 @@
       --text-main: #ffffff;
       --text-muted: #9fb3c8;
       --online-green: #2ecc71;
-      --break-amber: #f39c12;
     }
 
     * {
@@ -44,7 +43,6 @@
       transform: scale(1.02);
     }
 
-    /* Left Sidebar */
     .sidebar {
       width: 78px;
       background: rgba(7, 18, 26, 0.8);
@@ -120,7 +118,6 @@
       color: #fff;
     }
 
-    /* Main Workspace */
     .main-container {
       flex: 1;
       display: flex;
@@ -150,7 +147,6 @@
       text-transform: uppercase;
     }
 
-    /* Round Batch Logo Top Right */
     .batch-logo-round {
       width: 64px;
       height: 64px;
@@ -166,7 +162,6 @@
       transform: scale(1.06);
     }
 
-    /* Clean Borderless Center Timer */
     .timer-zone {
       display: flex;
       flex-direction: column;
@@ -346,7 +341,6 @@
       font-size: 15px;
     }
 
-    /* Bottom Grid */
     .bottom-grid {
       display: grid;
       grid-template-columns: 1.85fr 1fr;
@@ -511,12 +505,22 @@
       border: 1px solid var(--glass-border);
       border-radius: 12px;
       padding: 9px 16px;
-      text-align: center;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-size: 12px;
       color: #cbd8e6;
+      gap: 10px;
     }
 
-    /* Login Modal */
+    .db-status {
+      font-size: 11px;
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+    }
+
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -655,6 +659,10 @@
       }
       .main-container {
         padding: 14px 16px;
+      }
+      .quote-bar {
+        flex-direction: column;
+        text-align: center;
       }
     }
   </style>
@@ -796,7 +804,7 @@
             <span style="font-size:11px; color:var(--text-muted);">কার্ডে ক্লিক করে 🔥 Cheer পাঠাও</span>
           </div>
           <div class="mates-grid" id="matesGrid">
-            <div class="empty-state">এখনো কেউ অনলাইনে আসেনি...</div>
+            <div class="empty-state">কানেক্ট হচ্ছে...</div>
           </div>
         </div>
 
@@ -816,47 +824,51 @@
         </div>
       </div>
 
-      <div class="quote-bar" id="quoteBar">
-        🩺 "Don't study just to pass Prof; study for the day when you're the only thing between a patient and the grave." • Keep pushing, প্রতিশ্রুতি ৩৫!
+      <div class="quote-bar">
+        <span id="quoteBar">🩺 "Don't study just to pass Prof; study for the day when you're the only thing between a patient and the grave." • প্রতিশ্রুতি ৩৫</span>
+        <span class="db-status" id="dbStatus">🟡 Connecting...</span>
       </div>
     </section>
   </main>
 
-  <!-- Firebase SDK -->
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
     // ==========================================
-    // ১. ব্যাচ সিক্রেট কোড (তুমি যে কোড দেবে, শুধু সেটা দিয়েই ঢোকা যাবে)
+    // ১. ব্যাচ সিক্রেট কোড
     // ==========================================
     const BATCH_PASSCODE = "FMC35";
 
     // ==========================================
-    // ২. FIREBASE CONFIG (তোমার Firebase প্রজেক্টের কোড বসাও)
+    // ২. তোমার FIREBASE CONFIG
     // ==========================================
-   const firebaseConfig = {
-  apiKey: "AIzaSyBw9CmNdTyMe3uf0os2kUHZQDBgiWBbYjY",
-  authDomain: "fmc-pomodoro.firebaseapp.com",
-  databaseURL: "https://fmc-pomodoro-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "fmc-pomodoro",
-  storageBucket: "fmc-pomodoro.firebasestorage.app",
-  messagingSenderId: "982534459863",
-  appId: "1:982534459863:web:69a818b6510638d1b67b92",
-  measurementId: "G-V6Y32HS36J"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyBw9CmNdTyMe3uf0os2kUHZQDBgiWBbYjY",
+      authDomain: "fmc-pomodoro.firebaseapp.com",
+      databaseURL: "https://fmc-pomodoro-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "fmc-pomodoro",
+      storageBucket: "fmc-pomodoro.firebasestorage.app",
+      messagingSenderId: "982534459863",
+      appId: "1:982534459863:web:69a818b6510638d1b67b92",
+      measurementId: "G-V6Y32HS36J"
+    };
 
-    let db = null;
-    let isFirebaseReady = false;
-    try {
-      if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-        isFirebaseReady = true;
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // কানেকশন স্ট্যাটাস মনিটর
+    db.ref(".info/connected").on("value", (snap) => {
+      const statusEl = document.getElementById("dbStatus");
+      if (snap.val() === true) {
+        statusEl.textContent = "🟢 Live Connected";
+        statusEl.style.color = "#2ecc71";
+      } else {
+        statusEl.textContent = "🔴 Disconnected";
+        statusEl.style.color = "#ff6b6b";
       }
-    } catch (e) {
-      console.error("Firebase not configured yet.");
-    }
+    });
 
     // ==========================================
     // ৩. অ্যাপ স্টেট
@@ -881,17 +893,18 @@
       '🫀 "Future Doctor in the making—তোমার আজকের পরিশ্রমই কালকের কনফিডেন্স।"'
     ];
 
-    // রোল নম্বর লিখলে যদি আগে থেকে রেজিস্টার্ড থাকে তবে অটো নাম দেখাবে
     document.getElementById("inputRoll").addEventListener("blur", async function () {
       const roll = parseInt(this.value, 10);
-      if (!roll || !isFirebaseReady) return;
-      const snap = await db.ref("registered_students/" + roll).get();
-      if (snap.exists()) {
-        document.getElementById("inputName").value = snap.val().name;
-        document.getElementById("inputName").readOnly = true;
-      } else {
-        document.getElementById("inputName").readOnly = false;
-      }
+      if (!roll) return;
+      try {
+        const snap = await db.ref("registered_students/" + roll).get();
+        if (snap.exists()) {
+          document.getElementById("inputName").value = snap.val().name;
+          document.getElementById("inputName").readOnly = true;
+        } else {
+          document.getElementById("inputName").readOnly = false;
+        }
+      } catch (e) {}
     });
 
     async function verifyStudent() {
@@ -919,25 +932,21 @@
 
       let finalName = nameInput;
 
-      // অটোমেটিক ডাটাবেসে সেভ ও রোল-লক চেক
-      if (isFirebaseReady) {
-        try {
-          const regRef = db.ref("registered_students/" + roll);
-          const snap = await regRef.get();
-          if (snap.exists()) {
-            // আগে থেকে কেউ এই রোলে রেজিস্টার্ড থাকলে তার আসল নামই থাকবে
-            finalName = snap.val().name;
-          } else {
-            // প্রথমবার ঢুকলে ডাটাবেসে অটো সেভ হয়ে যাবে
-            await regRef.set({
-              roll: roll,
-              name: finalName,
-              joinedAt: Date.now()
-            });
-          }
-        } catch (e) {
-          console.error(e);
+      try {
+        const regRef = db.ref("registered_students/" + roll);
+        const snap = await regRef.get();
+        if (snap.exists()) {
+          finalName = snap.val().name;
+        } else {
+          await regRef.set({
+            roll: roll,
+            name: finalName,
+            joinedAt: Date.now()
+          });
         }
+      } catch (e) {
+        console.error("Database Write Error:", e);
+        showToast("⚠️ Database Error: Firebase Rules চেক করো!");
       }
 
       currentUser = { roll, name: finalName };
@@ -948,7 +957,7 @@
     }
 
     function logoutStudent() {
-      if (isFirebaseReady && currentUser) {
+      if (currentUser) {
         db.ref("online_students/" + currentUser.roll).remove();
       }
       localStorage.removeItem("fmc35_user");
@@ -1109,9 +1118,6 @@
       } catch (e) {}
     }
 
-    // ==========================================
-    // ৪. রিয়েল-টাইম লাইভ স্টাডি রুম, রেজিস্টার্ড মেম্বার ও চ্যাট
-    // ==========================================
     function formatStudyTime(mins) {
       if (mins < 60) return `${mins}m`;
       const h = Math.floor(mins / 60);
@@ -1136,37 +1142,31 @@
         updatedAt: Date.now()
       };
 
-      if (isFirebaseReady) {
-        const userRef = db.ref("online_students/" + currentUser.roll);
-        userRef.set(payload);
-        userRef.onDisconnect().remove();
-      } else {
-        // Firebase কানেক্ট করার আগ পর্যন্ত শুধু ইউজার নিজেকেই দেখবে (কোনো ফেক ডাটা নেই)
-        renderMates([payload]);
-      }
+      const userRef = db.ref("online_students/" + currentUser.roll);
+      userRef.set(payload).catch(err => {
+        console.error("Presence sync error:", err);
+      });
+      userRef.onDisconnect().remove();
     }
 
     function setupRealtimeFeatures() {
       syncPresence();
 
-      if (!isFirebaseReady) {
-        renderRegisteredList([currentUser]);
-        return;
-      }
+      // প্রতি ৩০ সেকেন্ডে হার্টবিট পাঠানো যাতে কানেকশন সচল থাকে
+      setInterval(syncPresence, 30000);
 
-      // Live Online Students
       db.ref("online_students").on("value", (snap) => {
         const data = snap.val() || {};
         renderMates(Object.values(data));
+      }, (err) => {
+        console.error("Read error:", err);
       });
 
-      // Auto-Registered Students List (যারা যারা লগইন করেছে সবার ডাটাবেস)
       db.ref("registered_students").on("value", (snap) => {
         const data = snap.val() || {};
         renderRegisteredList(Object.values(data));
       });
 
-      // Live Cheers
       db.ref("cheers/" + currentUser.roll).on("child_added", (snap) => {
         const cheer = snap.val();
         if (cheer && Date.now() - cheer.time < 15000) {
@@ -1175,7 +1175,6 @@
         snap.ref.remove();
       });
 
-      // Live Batch Chat
       db.ref("batch_chat").limitToLast(40).on("value", (snap) => {
         const data = snap.val() || {};
         renderChat(Object.values(data));
@@ -1239,13 +1238,11 @@
         return;
       }
       showToast(`🔥 Roll ${targetRoll} (${targetName})-কে Cheer পাঠানো হয়েছে!`);
-      if (isFirebaseReady) {
-        db.ref("cheers/" + targetRoll).push({
-          fromRoll: currentUser.roll,
-          fromName: currentUser.name,
-          time: Date.now()
-        });
-      }
+      db.ref("cheers/" + targetRoll).push({
+        fromRoll: currentUser.roll,
+        fromName: currentUser.name,
+        time: Date.now()
+      });
     }
 
     function sendChat() {
@@ -1253,20 +1250,14 @@
       const text = input.value.trim();
       if (!text || !currentUser) return;
 
-      const msgObj = {
+      db.ref("batch_chat").push({
         sender: `Roll ${currentUser.roll} (${currentUser.name})`,
         text: text,
         time: Date.now()
-      };
-
-      if (isFirebaseReady) {
-        db.ref("batch_chat").push(msgObj);
-      } else {
-        const box = document.getElementById("chatMessages");
-        if (box.querySelector(".empty-state")) box.innerHTML = "";
-        box.innerHTML += `<div class="chat-msg"><span class="sender">${msgObj.sender}:</span> ${msgObj.text}</div>`;
-        box.scrollTop = box.scrollHeight;
-      }
+      }).catch(err => {
+        showToast("⚠️ মেসেজ যায়নি! Firebase Rules চেক করো।");
+        console.error(err);
+      });
       input.value = "";
     }
 
